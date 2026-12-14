@@ -30,6 +30,7 @@ jobs:
       env:
         DATABASE_URL: "sqlite:///./test_ci.db"
         ENVIRONMENT: "test"
+        RAZORPAY_WEBHOOK_SECRET: "demo_webhook_secret"
       run: |
         pytest tests/ -v
 

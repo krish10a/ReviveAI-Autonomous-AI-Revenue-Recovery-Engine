@@ -18,11 +18,13 @@ from database.seed.seed_demo import seed_database
 import pytest
 
 client = TestClient(app)
-WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET", "demo_webhook_secret")
+WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET") or "demo_webhook_secret"
+os.environ.setdefault("RAZORPAY_WEBHOOK_SECRET", WEBHOOK_SECRET)
 
 
 @pytest.fixture(autouse=True)
 def ensure_seed():
+    os.environ["RAZORPAY_WEBHOOK_SECRET"] = WEBHOOK_SECRET
     Base.metadata.create_all(bind=engine)
     seed_database()
 
