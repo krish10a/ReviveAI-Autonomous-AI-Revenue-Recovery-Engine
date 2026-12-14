@@ -12,7 +12,7 @@ import uuid
 from decimal import Decimal
 from fastapi.testclient import TestClient
 from apps.api.app.main import app
-from apps.api.app.database import SessionLocal
+from apps.api.app.database import SessionLocal, Base, engine
 from apps.api.app.models import Merchant, Customer, Payment, PaymentMethod, PaymentStatus
 from database.seed.seed_demo import seed_database
 import pytest
@@ -23,6 +23,7 @@ WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET", "demo_webhook_secret")
 
 @pytest.fixture(autouse=True)
 def ensure_seed():
+    Base.metadata.create_all(bind=engine)
     seed_database()
 
 
