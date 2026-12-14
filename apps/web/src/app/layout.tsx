@@ -43,7 +43,7 @@ export default function RootLayout({
       lang="en"
       className={`${spaceGrotesk.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen bg-[#F2F4FF] text-[#171A2B] antialiased">
+      <body className="min-h-screen bg-transparent text-[#171A2B] antialiased">
         <MotionProvider>
           <ToastProvider>
             <TopNav />

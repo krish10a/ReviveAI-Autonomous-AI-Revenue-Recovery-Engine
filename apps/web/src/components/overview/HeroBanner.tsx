@@ -24,7 +24,7 @@ export function HeroBanner({
 }: HeroBannerProps) {
   return (
     <section className="relative overflow-hidden rounded-2xl border border-[#D2D7F0] bg-white p-6 shadow-sm sm:p-7">
-      <ShaderMeshBackdrop />
+      <ShaderMeshBackdrop variant="hero" />
       <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="max-w-2xl space-y-2.5">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#5145FF]/25 bg-white/80 px-3 py-1 text-xs font-semibold text-[#5145FF] backdrop-blur-xs">
