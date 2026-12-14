@@ -101,35 +101,35 @@ export function ShaderMeshBackdrop({
       className={`pointer-events-none overflow-hidden ${className}`}
       style={{
         background:
-          "linear-gradient(180deg, #f3f5ff 0%, #ecf1ff 50%, #eef9ff 100%)",
+          "linear-gradient(160deg, #e8ecff 0%, #e0f2fe 50%, #ede9fe 100%)",
       }}
     >
       <motion.div
         animate={
           prefersReduced
             ? undefined
-            : { x: [0, 40, -20, 0], y: [0, 25, -18, 0], scale: [1, 1.1, 0.95, 1] }
+            : { x: [0, 48, -24, 0], y: [0, 30, -20, 0], scale: [1, 1.12, 0.94, 1] }
         }
-        transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
-        className="absolute -left-24 top-[6%] h-[28rem] w-[28rem] rounded-full bg-[#5145FF]/14 blur-3xl will-change-transform"
+        transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }}
+        className="absolute -left-20 top-[4%] h-[30rem] w-[30rem] rounded-full bg-[#5145FF]/22 blur-3xl will-change-transform"
       />
       <motion.div
         animate={
           prefersReduced
             ? undefined
-            : { x: [0, -36, 22, 0], y: [0, -24, 18, 0], scale: [1, 0.94, 1.08, 1] }
-        }
-        transition={{ duration: 22, repeat: Infinity, ease: "easeInOut" }}
-        className="absolute -right-20 top-[18%] h-[26rem] w-[26rem] rounded-full bg-[#06B6D4]/14 blur-3xl will-change-transform"
-      />
-      <motion.div
-        animate={
-          prefersReduced
-            ? undefined
-            : { x: [0, 28, -28, 0], y: [0, -20, 16, 0], scale: [1, 1.06, 0.96, 1] }
+            : { x: [0, -44, 26, 0], y: [0, -28, 22, 0], scale: [1, 0.92, 1.1, 1] }
         }
         transition={{ duration: 20, repeat: Infinity, ease: "easeInOut" }}
-        className="absolute left-[32%] bottom-[-10%] h-[24rem] w-[24rem] rounded-full bg-[#8B5CF6]/12 blur-3xl will-change-transform"
+        className="absolute -right-20 top-[16%] h-[28rem] w-[28rem] rounded-full bg-[#06B6D4]/22 blur-3xl will-change-transform"
+      />
+      <motion.div
+        animate={
+          prefersReduced
+            ? undefined
+            : { x: [0, 32, -32, 0], y: [0, -24, 18, 0], scale: [1, 1.08, 0.95, 1] }
+        }
+        transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
+        className="absolute left-[30%] bottom-[-8%] h-[26rem] w-[26rem] rounded-full bg-[#8B5CF6]/18 blur-3xl will-change-transform"
       />
       {ShaderLayers ? <ShaderLayers /> : null}
     </div>
