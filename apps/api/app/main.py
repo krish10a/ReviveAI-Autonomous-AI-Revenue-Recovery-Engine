@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 import redis
 
-from .database import engine, get_db
+from .database import engine, get_db, Base, SessionLocal, DB_FALLBACK_ACTIVE
 from . import schemas
 from .routers import recovery, webhook, analytics, simulation, timeline
 
@@ -26,9 +26,20 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     logger.info("Initializing ReviveAI application startup checks...")
     try:
+        Base.metadata.create_all(bind=engine)
         with engine.connect() as conn:
             conn.execute(text("SELECT 1;"))
         logger.info("Database connection verified.")
+        if "sqlite" in engine.dialect.name.lower() and os.getenv("ENVIRONMENT", "").lower() not in ("test", "testing"):
+            from .models.recovery_case import RecoveryCase
+            db = SessionLocal()
+            try:
+                if db.query(RecoveryCase).count() == 0:
+                    from database.seed.seed_demo import seed_database
+                    logger.info("Empty SQLite database detected on startup; seeding canonical demo scenarios...")
+                    seed_database()
+            finally:
+                db.close()
     except Exception as e:
         logger.warning(f"Database connection check warning: {e}")
 
@@ -55,6 +66,9 @@ app = FastAPI(
 origins = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
+    "http://localhost:3001",
+    "http://127.0.0.1:3001",
+    "https://reviveaiauto.vercel.app",
     os.getenv("FRONTEND_URL", "http://localhost:3000"),
 ]
 
@@ -189,12 +203,12 @@ def health_system():
         rzp_key and rzp_secret and rzp_key not in ("test_key_id", "your_razorpay_key_id_here")
     )
 
-    dialect_label = "PostgreSQL" if "postgres" in engine.dialect.name.lower() else "SQLite"
+    dialect_label = "PostgreSQL" if "postgres" in engine.dialect.name.lower() else ("SQLite (fallback)" if DB_FALLBACK_ACTIVE else "SQLite")
 
     return {
         "status": "healthy" if db_status == "healthy" else "degraded",
         "api": {"status": "healthy", "version": "2.1.0", "latency_ms": round((time.time() - t0) * 1000.0, 2)},
-        "database": {"status": db_status, "latency_ms": db_latency_ms, "engine": dialect_label},
+        "database": {"status": db_status, "latency_ms": db_latency_ms, "engine": dialect_label, "fallback_active": DB_FALLBACK_ACTIVE},
         "ml": {
             "status": ml_status,
             "is_trained": ml_info["is_trained"],
