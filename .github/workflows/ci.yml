@@ -53,7 +53,8 @@ jobs:
         cd apps/web
         npm ci
 
-    - name: Run Next.js Production Build
+    - name: Run Next.js Lint & Production Build
       run: |
         cd apps/web
+        npm run lint
         npm run build

@@ -1,29 +1,56 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Space_Grotesk, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import { MotionProvider } from "@/components/motion/MotionProvider";
+import { ToastProvider } from "@/components/layout/ToastProvider";
+import { TopNav } from "@/components/layout/TopNav";
+import { PageShell } from "@/components/layout/PageShell";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-display",
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-mono",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "ReviveAI — Autonomous Recovery Engine",
-  description: "Autonomous revenue recovery engine with action-conditioned ML, deterministic policy barriers, bounded execution, and independent verification.",
+  title: "ReviveAI — Policy-Governed Revenue Recovery Engine",
+  description:
+    "AI-assisted, policy-governed revenue recovery platform with calibrated ML predictions, deterministic guardrails, and independent verification.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${spaceGrotesk.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-screen bg-[#F2F4FF] text-[#171A2B] antialiased">
+        <MotionProvider>
+          <ToastProvider>
+            <TopNav />
+            <PageShell>{children}</PageShell>
+          </ToastProvider>
+        </MotionProvider>
+      </body>
     </html>
   );
 }

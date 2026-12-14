@@ -147,7 +147,7 @@ def test_e2e_3_bank_outage_wait():
         assert "bank_outage_detected" in pol_res["rule_violations"]
         assert pol_res["fallback_recommended_action"] == "wait"
 
-        # WAIT is enqueued
+        # WAIT is evaluated by policy and enqueued
         wait_act = RecoveryAction(
             case_id=case.id,
             action_type=RecoveryActionType.WAIT,
@@ -158,6 +158,9 @@ def test_e2e_3_bank_outage_wait():
         db.add(wait_act)
         db.commit()
         db.refresh(wait_act)
+
+        wait_pol = policy_service.evaluate_action(case.id, wait_act, case.merchant)
+        assert wait_pol["allowed"] is True
 
         exec_res = executor.execute_action(case.id, wait_act, execution_mode="simulation")
         assert exec_res["success"] is True
@@ -173,7 +176,7 @@ def test_e2e_4_multi_step_replanning():
         case = db.query(RecoveryCase).join(Payment).filter(Payment.error_code == "CARD_EXPIRED").first()
         assert case is not None
 
-        # Step 1: Retry action fails
+        # Step 1: Retry action passes policy, executes, fails verification
         act1 = RecoveryAction(
             case_id=case.id,
             action_type=RecoveryActionType.RETRY,
@@ -184,11 +187,15 @@ def test_e2e_4_multi_step_replanning():
         db.commit()
         db.refresh(act1)
 
+        from datetime import datetime, timezone
+        day_dt = datetime(2026, 9, 7, 6, 0, 0, tzinfo=timezone.utc)
+        pol1 = policy_service.evaluate_action(case.id, act1, case.merchant, eval_time=day_dt)
+        assert pol1["allowed"] is True
         executor.execute_action(case.id, act1, execution_mode="simulation")
         ver1 = verifier.verify_recovery(case.id, action_id=act1.id, verification_mode="simulation")
         assert ver1["recovered"] is False
 
-        # Step 2: Replanning with payment link
+        # Step 2: Replanning with payment link passes policy, executes, recovers
         act2 = RecoveryAction(
             case_id=case.id,
             action_type=RecoveryActionType.GENERATE_PAYMENT_LINK,
@@ -199,6 +206,8 @@ def test_e2e_4_multi_step_replanning():
         db.commit()
         db.refresh(act2)
 
+        pol2 = policy_service.evaluate_action(case.id, act2, case.merchant, eval_time=day_dt)
+        assert pol2["allowed"] is True
         executor.execute_action(case.id, act2, execution_mode="simulation")
         ver2 = verifier.verify_recovery(case.id, action_id=act2.id, verification_mode="simulation")
         assert ver2["recovered"] is True

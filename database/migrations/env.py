@@ -26,7 +26,21 @@ config.set_main_option("sqlalchemy.url", database_url)
 # for 'autogenerate' support
 from apps.api.app.database import Base
 # import all models to ensure they are included in autogenerate
-from apps.api.app.models import merchant, customer, payment, payment_event, recovery_case, failure_diagnosis, recovery_prediction, recovery_action, policy_decision, communication, audit_log  # noqa
+from apps.api.app.models import (  # noqa
+    merchant,
+    customer,
+    payment,
+    payment_event,
+    recovery_case,
+    failure_diagnosis,
+    recovery_prediction,
+    recovery_action,
+    policy_decision,
+    communication,
+    audit_log,
+    timeline_event,
+    recovery_ledger,
+)
 target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,

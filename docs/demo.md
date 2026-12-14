@@ -30,8 +30,8 @@ The system deterministically provisions 8 canonical benchmark payment failure sc
 | **1** | `SCENARIO_1_RECOVERABLE` | Insufficient Funds | ₹2,499.00 | Soft decline $\rightarrow$ ML recommended retry $\rightarrow$ Allowed $\rightarrow$ Verified Recovered $\rightarrow$ Ledger written |
 | **2** | `SCENARIO_2_MULTI_STEP_RECOVERY` | Expired Card | ₹1,299.00 | Multi-step loop: Retry fails $\rightarrow$ Replanned to Payment Link $\rightarrow$ Verified Recovered |
 | **3** | `SCENARIO_3_OPTED_OUT` | Customer Opt-Out | ₹1,999.00 | Zero harassment guardrail: Contact strictly blocked $\rightarrow$ Forced STOP |
-| **4** | `SCENARIO_4_HIGH_VALUE` | Risk / High-Value | ₹32,000.00 | Exceeds ₹10,000 automated ceiling $\rightarrow$ Forced ESCALATE to human ops |
-| **5** | `SCENARIO_5_BANK_OUTAGE` | Bank Gateway Outage | ₹4,500.00 | Kotak rolling failure rate 100% $\rightarrow$ Policy overrides AI retry $\rightarrow$ Forced WAIT |
+| **4** | `SCENARIO_4_HIGH_VALUE` | Risk / High-Value | ₹32,000.00 | Exceeds ₹10,000 automated ceiling $\rightarrow$ Forced ESCALATE (`ESCALATED` state) |
+| **5** | `SCENARIO_5_BANK_OUTAGE` | Bank Gateway Outage | ₹4,500.00 | Kotak rolling failure rate 100% $\rightarrow$ Policy overrides AI retry $\rightarrow$ Forced WAIT (`DEFERRED` state) |
 | **6** | `SCENARIO_6_RETRY_LIMIT` | Retry Limit Cap | ₹2,100.00 | Max retries reached $\rightarrow$ Terminal STOP to prevent card blocking |
 | **7** | `SCENARIO_7_ALREADY_CAPTURED` | Already Captured | ₹5,000.00 | Double-charge prevention: Payment captured $\rightarrow$ Instant STOP |
 | **8** | `SCENARIO_8_HUMAN_ESCALATION` | Suspicious Activity | ₹28,500.00 | Risk anomaly flag $\rightarrow$ Forced ESCALATE to compliance |

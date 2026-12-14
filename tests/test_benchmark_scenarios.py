@@ -45,7 +45,7 @@ def test_repeated_winning_demo_execution_idempotency():
     events_sc1_after = len(ts.get_timeline_for_scenario("SCENARIO_1_RECOVERABLE"))
     analytics_after = get_analytics_service().get_recovery_overview()
 
-    assert events_sc1_before == events_sc1_after == 5, f"Expected 5 events for Scenario 1, got before={events_sc1_before}, after={events_sc1_after}"
+    assert events_sc1_before == events_sc1_after == 6, f"Expected 6 events for Scenario 1, got before={events_sc1_before}, after={events_sc1_after}"
     assert analytics_before["eligible_revenue"] == analytics_after["eligible_revenue"]
     assert analytics_before["revenue_recovered"] == analytics_after["revenue_recovered"]
     assert analytics_before["recovery_rate_percent"] == analytics_after["recovery_rate_percent"]
@@ -57,8 +57,9 @@ def test_scenario_1_exact_single_execution():
     events = ts.get_timeline_for_scenario("SCENARIO_1_RECOVERABLE")
     actions = [e.action for e in events]
     assert actions.count("EXECUTE_RETRY") == 1, f"Expected exactly 1 EXECUTE_RETRY in Scenario 1, got {actions}"
+    assert actions.count("process_event_payment.captured") == 1
     assert actions.count("VERIFY_RECOVERY_SUCCESS") == 1
-    assert len(events) == 5, f"Expected 5 timeline events for Scenario 1, got {len(events)}: {actions}"
+    assert len(events) == 6, f"Expected 6 timeline events for Scenario 1, got {len(events)}: {actions}"
 
 
 def test_scenario_3_exact_single_execution():
@@ -68,7 +69,7 @@ def test_scenario_3_exact_single_execution():
     actions = [e.action for e in events]
     assert actions.count("EXECUTE_STOP") == 1, f"Expected exactly 1 EXECUTE_STOP in Scenario 3, got {actions}"
     assert actions.count("VERIFY_CUSTOMER_PROTECTED") == 1
-    assert len(events) == 5, f"Expected 5 timeline events for Scenario 3, got {len(events)}: {actions}"
+    assert len(events) == 6, f"Expected 6 timeline events for Scenario 3, got {len(events)}: {actions}"
 
     db = SessionLocal()
     try:
@@ -86,7 +87,7 @@ def test_scenario_4_exact_single_execution():
     actions = [e.action for e in events]
     assert actions.count("EXECUTE_ESCALATE") == 1, f"Expected exactly 1 EXECUTE_ESCALATE in Scenario 4, got {actions}"
     assert actions.count("VERIFY_ESCALATION_STATUS") == 1
-    assert len(events) == 5, f"Expected 5 timeline events for Scenario 4, got {len(events)}: {actions}"
+    assert len(events) == 6, f"Expected 6 timeline events for Scenario 4, got {len(events)}: {actions}"
 
 
 def test_scenario_5_exact_single_execution():
@@ -96,7 +97,7 @@ def test_scenario_5_exact_single_execution():
     actions = [e.action for e in events]
     assert actions.count("EXECUTE_WAIT") == 1, f"Expected exactly 1 EXECUTE_WAIT in Scenario 5, got {actions}"
     assert actions.count("VERIFY_RECOVERY_DEFERRED") == 1
-    assert len(events) == 5, f"Expected 5 timeline events for Scenario 5, got {len(events)}: {actions}"
+    assert len(events) == 6, f"Expected 6 timeline events for Scenario 5, got {len(events)}: {actions}"
 
 
 def test_batch_simulation_does_not_mutate_canonical_scenarios():
@@ -108,7 +109,7 @@ def test_batch_simulation_does_not_mutate_canonical_scenarios():
     assert res["success"] is True
 
     sc1_events_after = len(ts.get_timeline_for_scenario("SCENARIO_1_RECOVERABLE"))
-    assert sc1_events_before == sc1_events_after == 5
+    assert sc1_events_before == sc1_events_after == 6
 
     db = SessionLocal()
     try:

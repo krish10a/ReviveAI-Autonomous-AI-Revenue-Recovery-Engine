@@ -8,6 +8,8 @@ from enum import Enum
 
 class RecoveryCaseStatus(str, Enum):
     OPEN = "open"
+    DEFERRED = "deferred"
+    ESCALATED = "escalated"
     RECOVERED = "recovered"
     STOPPED = "stopped"
     EXPIRED = "expired"

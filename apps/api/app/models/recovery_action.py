@@ -17,6 +17,7 @@ class RecoveryActionStatus(str, enum.Enum):
     APPROVED = "approved"
     DENIED = "denied"
     EXECUTED = "executed"
+    FAILED = "failed"
     VERIFIED = "verified"
 
 class RecoveryAction(Base):
@@ -29,8 +30,10 @@ class RecoveryAction(Base):
     predicted_success_probability = Column(Numeric(3, 2), nullable=True)
     expected_value = Column(Numeric(10, 2), nullable=True)
     status = Column(Enum(RecoveryActionStatus), default=RecoveryActionStatus.PROPOSED, nullable=False)
+    execution_mode = Column(String(30), nullable=True)
     scheduled_at = Column(DateTime(timezone=True), nullable=True)
     executed_at = Column(DateTime(timezone=True), nullable=True)
+    verified_at = Column(DateTime(timezone=True), nullable=True)
     result = Column(Text, nullable=True)  # JSON stored as text
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())

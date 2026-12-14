@@ -6,6 +6,7 @@ Initializes FastAPI, registers routers, manages CORS, and monitors system health
 import os
 import time
 import logging
+from contextlib import asynccontextmanager
 from typing import Dict, Any, List
 from collections import defaultdict
 from fastapi import FastAPI, Request, HTTPException, status, Depends
@@ -20,10 +21,34 @@ from .routers import recovery, webhook, analytics, simulation, timeline
 
 logger = logging.getLogger(__name__)
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    logger.info("Initializing ReviveAI application startup checks...")
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1;"))
+        logger.info("Database connection verified.")
+    except Exception as e:
+        logger.warning(f"Database connection check warning: {e}")
+
+    if os.getenv("REDIS_ENABLED", "false").lower() == "true":
+        redis_host = os.getenv("REDIS_HOST", "localhost")
+        redis_port = int(os.getenv("REDIS_PORT", 6379))
+        try:
+            r = redis.Redis(host=redis_host, port=redis_port, decode_responses=True, socket_timeout=0.2, socket_connect_timeout=0.2)
+            r.ping()
+            logger.info(f"Redis connection to {redis_host}:{redis_port} verified.")
+        except Exception as e:
+            logger.warning(f"Redis check warning: {e}. Local caching/queue will run with local fallbacks.")
+    yield
+
+
 app = FastAPI(
     title="ReviveAI Autonomous Revenue Recovery API",
     description="Intelligent, Policy-Bounded Revenue Recovery Platform",
-    version="2.0.0",
+    version="2.1.0",
+    lifespan=lifespan,
 )
 
 # 1. CORS Configuration (Explicit origins only, credentials enabled)
@@ -94,37 +119,12 @@ def get_recovery_case_timeline_alias(case_id: int):
     return timeline_service.get_timeline_for_case(case_id)
 
 
-# 4. Startup Validation
-@app.on_event("startup")
-def startup_event():
-    logger.info("Initializing ReviveAI application startup checks...")
-
-    # Database Verification
-    try:
-        with engine.connect() as conn:
-            conn.execute(text("SELECT 1;"))
-        logger.info("Database connection verified.")
-    except Exception as e:
-        logger.warning(f"Database connection check warning: {e}")
-
-    # Redis Verification
-    if os.getenv("REDIS_ENABLED", "false").lower() == "true":
-        redis_host = os.getenv("REDIS_HOST", "localhost")
-        redis_port = int(os.getenv("REDIS_PORT", 6379))
-        try:
-            r = redis.Redis(host=redis_host, port=redis_port, decode_responses=True, socket_timeout=0.2, socket_connect_timeout=0.2)
-            r.ping()
-            logger.info(f"Redis connection to {redis_host}:{redis_port} verified.")
-        except Exception as e:
-            logger.warning(f"Redis check warning: {e}. Local caching/queue will run with local fallbacks.")
-
-
-# 5. Health Check Endpoints
+# 4. Health Check Endpoints
 @app.get("/")
 def root():
     return {
         "service": "ReviveAI API",
-        "version": "2.0.0",
+        "version": "2.1.0",
         "status": "operational",
         "architecture": "Diagnosis -> ML -> EV -> Policy Barrier -> Bounded Execution -> Independent Verification",
     }
@@ -140,16 +140,16 @@ def health_db():
     try:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1;"))
-        return {"status": "healthy", "service": "database"}
+        return {"status": "healthy", "service": "database", "dialect": engine.dialect.name}
     except Exception:
-        return {"status": "unhealthy", "service": "database"}
+        return {"status": "unhealthy", "service": "database", "dialect": engine.dialect.name}
 
 
 @app.get("/health/redis")
 def health_redis():
     if os.getenv("REDIS_ENABLED", "false").lower() != "true":
         return {"status": "disabled", "service": "redis"}
-    
+
     redis_host = os.getenv("REDIS_HOST", "localhost")
     redis_port = int(os.getenv("REDIS_PORT", 6379))
     try:
@@ -163,9 +163,11 @@ def health_redis():
 @app.get("/health/system")
 def health_system():
     """
-    Comprehensive operational health status across all core ReviveAI system components.
-    Performs live checks on DB connection and ML model availability without fabricated states.
+    Live operational health status across core ReviveAI subsystems.
+    Reports actual DB dialect, live ML model training status, and accurate verification terminology.
     """
+    from .services.prediction import get_prediction_service
+
     t0 = time.time()
     db_status = "unhealthy"
     db_latency_ms = 0.0
@@ -178,15 +180,37 @@ def health_system():
     except Exception:
         db_status = "unhealthy"
 
-    model_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "ml", "models", "model.pkl")
-    ml_status = "healthy" if os.path.exists(model_path) else "uncalibrated"
+    ml_info = get_prediction_service().get_model_status()
+    ml_status = "healthy" if ml_info["is_trained"] else "fallback_heuristic"
+
+    rzp_key = os.getenv("RAZORPAY_KEY_ID", "")
+    rzp_secret = os.getenv("RAZORPAY_KEY_SECRET", "")
+    razorpay_configured = bool(
+        rzp_key and rzp_secret and rzp_key not in ("test_key_id", "your_razorpay_key_id_here")
+    )
+
+    dialect_label = "PostgreSQL" if "postgres" in engine.dialect.name.lower() else "SQLite"
 
     return {
         "status": "healthy" if db_status == "healthy" else "degraded",
-        "api": {"status": "healthy", "version": "2.0.0", "latency_ms": round((time.time() - t0) * 1000.0, 2)},
-        "database": {"status": db_status, "latency_ms": db_latency_ms, "engine": "PostgreSQL (ACID System of Record)"},
-        "ml": {"status": ml_status, "model": "Action-Conditioned Calibrated Predictor (LogisticRegression)", "features": 12},
+        "api": {"status": "healthy", "version": "2.1.0", "latency_ms": round((time.time() - t0) * 1000.0, 2)},
+        "database": {"status": db_status, "latency_ms": db_latency_ms, "engine": dialect_label},
+        "ml": {
+            "status": ml_status,
+            "is_trained": ml_info["is_trained"],
+            "version": ml_info["version"],
+            "model": ml_info["algorithm"],
+            "test_roc_auc": ml_info.get("test_roc_auc"),
+            "test_brier_score": ml_info.get("test_brier_score"),
+        },
         "policy_engine": {"status": "healthy", "rules_active": 8, "barrier_mode": "impassable_deterministic"},
-        "executor": {"status": "healthy", "execution_mode": "bounded_simulation", "gateway": "Razorpay API Ready"},
-        "verification": {"status": "healthy", "method": "independent_proof_source", "dual_key": True},
+        "executor": {
+            "status": "healthy",
+            "execution_mode": "simulation",
+            "razorpay_test_configured": razorpay_configured,
+        },
+        "verification": {
+            "status": "healthy",
+            "method": "independent_event_verification",
+        },
     }

@@ -2,6 +2,7 @@
 Automated tests for Bounded Executor, Independent Verification, and Financial Ledger.
 """
 
+from datetime import datetime, timezone
 import pytest
 from apps.api.app.database import SessionLocal
 from apps.api.app.models import (
@@ -29,11 +30,34 @@ def test_executor_rejects_arbitrary_actions():
     assert "rejected untyped action" in str(exc.value)
 
 
-def test_executor_records_execution_mode():
-    """Every executed action must explicitly record its execution mode."""
+def test_executor_rejects_unapproved_action():
+    """Executor must strictly block execution if action is not policy-approved."""
     db = SessionLocal()
     try:
         case = db.query(RecoveryCase).first()
+        act = RecoveryAction(
+            case_id=case.id,
+            action_type=RecoveryActionType.RETRY,
+            reason="Bypass attempt",
+            status=RecoveryActionStatus.PROPOSED,
+        )
+        db.add(act)
+        db.commit()
+        db.refresh(act)
+
+        with pytest.raises(PermissionError):
+            executor.execute_action(case.id, act, execution_mode="simulation")
+    finally:
+        db.close()
+
+
+def test_executor_records_execution_mode():
+    """Every executed action must pass policy approval and explicitly record its execution mode."""
+    from apps.api.app.services.policy import get_policy_engine_service
+
+    db = SessionLocal()
+    try:
+        case = db.query(RecoveryCase).filter(RecoveryCase.scenario_key == "SCENARIO_1_RECOVERABLE").first() or db.query(RecoveryCase).first()
         act = RecoveryAction(
             case_id=case.id,
             action_type=RecoveryActionType.RETRY,
@@ -44,9 +68,49 @@ def test_executor_records_execution_mode():
         db.commit()
         db.refresh(act)
 
-        res = executor.execute_action(case.id, act, execution_mode="simulation")
+        pol_res = get_policy_engine_service().evaluate_action(
+            case.id, act, case.merchant, eval_time=datetime(2026, 9, 7, 6, 0, 0, tzinfo=timezone.utc), db=db
+        )
+        db.commit()
+        assert pol_res["allowed"] is True
+
+        res = executor.execute_action(case.id, act, execution_mode="simulation", db=db)
+        db.commit()
         assert res["success"] is True
         assert res["execution_mode"] == "simulation"
+        assert act.execution_mode == "simulation"
+    finally:
+        db.close()
+
+
+def test_executor_razorpay_test_no_silent_fallback():
+    """razorpay_test mode must fail explicitly when credentials are missing (never silently simulate)."""
+    from apps.api.app.services.policy import get_policy_engine_service
+
+    db = SessionLocal()
+    try:
+        case = db.query(RecoveryCase).filter(RecoveryCase.scenario_key == "SCENARIO_1_RECOVERABLE").first() or db.query(RecoveryCase).first()
+        act = RecoveryAction(
+            case_id=case.id,
+            action_type=RecoveryActionType.GENERATE_PAYMENT_LINK,
+            reason="Test razorpay_test failure",
+            status=RecoveryActionStatus.PROPOSED,
+        )
+        db.add(act)
+        db.commit()
+        db.refresh(act)
+
+        pol_res = get_policy_engine_service().evaluate_action(
+            case.id, act, case.merchant, eval_time=datetime(2026, 9, 7, 6, 0, 0, tzinfo=timezone.utc), db=db
+        )
+        db.commit()
+        assert pol_res["allowed"] is True
+
+        res = executor.execute_action(case.id, act, execution_mode="razorpay_test", db=db)
+        db.commit()
+        assert res["success"] is False
+        assert res["execution_mode"] == "razorpay_test"
+        assert "credentials" in (res.get("error") or "").lower()
     finally:
         db.close()
 

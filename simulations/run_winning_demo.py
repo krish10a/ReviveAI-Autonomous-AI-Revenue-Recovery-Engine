@@ -63,6 +63,7 @@ def run_winning_demo():
     policy_service = get_policy_engine_service()
     executor = get_executor_service()
     verifier = get_verification_service()
+    daytime_eval = datetime(2026, 9, 7, 6, 0, 0, tzinfo=timezone.utc)  # 11:30 AM IST (outside quiet hours)
 
     # STEP 1: Execute Canonical Recovery Scenario (Recoverable Insufficient Funds)
     print_step("Step 1: AI Decision -> Policy Approved -> Bounded Execution -> Recovery -> Ledger")
@@ -89,7 +90,7 @@ def run_winning_demo():
         db.add(act)
         db.flush()
 
-        pol_res = policy_service.evaluate_action(case_1.id, act, case_1.merchant, db=db)
+        pol_res = policy_service.evaluate_action(case_1.id, act, case_1.merchant, eval_time=daytime_eval, db=db)
         print(f"  [Policy Engine]: Allowed = {pol_res['allowed']} | Violations = {pol_res['rule_violations']}")
 
         exec_res = executor.execute_action(case_1.id, act, execution_mode="simulation", db=db)
@@ -140,6 +141,7 @@ def run_winning_demo():
         db.add(wait_act)
         db.flush()
 
+        policy_service.evaluate_action(case_outage.id, wait_act, case_outage.merchant, db=db)
         wait_res = executor.execute_action(case_outage.id, wait_act, execution_mode="simulation", db=db)
         ver_outage = verifier.verify_recovery(case_outage.id, action_id=wait_act.id, verification_mode="simulation", db=db)
         print(f"  [Final Action Executed]: WAIT scheduled | Verification = {ver_outage['details']}")
@@ -182,6 +184,7 @@ def run_winning_demo():
         db.add(stop_act)
         db.flush()
 
+        policy_service.evaluate_action(case_opt.id, stop_act, case_opt.merchant, db=db)
         stop_res = executor.execute_action(case_opt.id, stop_act, execution_mode="simulation", db=db)
         ver_opt = verifier.verify_recovery(case_opt.id, action_id=stop_act.id, verification_mode="simulation", db=db)
         print(f"  [Terminal Action Executed]: STOP executed | Verification = {ver_opt['details']}")
@@ -211,7 +214,7 @@ def run_winning_demo():
         db.add(act2_1)
         db.flush()
 
-        pol2_1 = policy_service.evaluate_action(case_multi.id, act2_1, case_multi.merchant, db=db)
+        pol2_1 = policy_service.evaluate_action(case_multi.id, act2_1, case_multi.merchant, eval_time=daytime_eval, db=db)
         executor.execute_action(case_multi.id, act2_1, execution_mode="simulation", db=db)
         ver1 = verifier.verify_recovery(case_multi.id, action_id=act2_1.id, verification_mode="simulation", db=db)
         print(f"  Action 1: RETRY -> Executed -> Verified Recovered: {ver1['recovered']} (Expected failure)")
@@ -229,7 +232,7 @@ def run_winning_demo():
         db.add(act2_2)
         db.flush()
 
-        pol2_2 = policy_service.evaluate_action(case_multi.id, act2_2, case_multi.merchant, db=db)
+        pol2_2 = policy_service.evaluate_action(case_multi.id, act2_2, case_multi.merchant, eval_time=daytime_eval, db=db)
         executor.execute_action(case_multi.id, act2_2, execution_mode="simulation", db=db)
         ver2 = verifier.verify_recovery(case_multi.id, action_id=act2_2.id, verification_mode="simulation", db=db)
         print(f"  Action 2: GENERATE_PAYMENT_LINK -> Executed -> Verified Recovered: {ver2['recovered']} (SUCCESS!)")
@@ -254,6 +257,7 @@ def run_winning_demo():
             db.add(esc4)
             db.flush()
 
+            policy_service.evaluate_action(case_4.id, esc4, case_4.merchant, db=db)
             executor.execute_action(case_4.id, esc4, execution_mode="simulation", db=db)
             verifier.verify_recovery(case_4.id, action_id=esc4.id, verification_mode="simulation", db=db)
             print(f"  [Scenario 4]: ESCALATE executed and verified unresolved.")
@@ -271,6 +275,7 @@ def run_winning_demo():
             db.add(stop6)
             db.flush()
 
+            policy_service.evaluate_action(case_6.id, stop6, case_6.merchant, db=db)
             executor.execute_action(case_6.id, stop6, execution_mode="simulation", db=db)
             verifier.verify_recovery(case_6.id, action_id=stop6.id, verification_mode="simulation", db=db)
             print(f"  [Scenario 6]: STOP executed and verified protected.")
@@ -288,6 +293,7 @@ def run_winning_demo():
             db.add(stop7)
             db.flush()
 
+            policy_service.evaluate_action(case_7.id, stop7, case_7.merchant, db=db)
             executor.execute_action(case_7.id, stop7, execution_mode="simulation", db=db)
             verifier.verify_recovery(case_7.id, action_id=stop7.id, verification_mode="simulation", db=db)
             print(f"  [Scenario 7]: STOP executed for already captured case.")
@@ -305,6 +311,7 @@ def run_winning_demo():
             db.add(esc8)
             db.flush()
 
+            policy_service.evaluate_action(case_8.id, esc8, case_8.merchant, db=db)
             executor.execute_action(case_8.id, esc8, execution_mode="simulation", db=db)
             verifier.verify_recovery(case_8.id, action_id=esc8.id, verification_mode="simulation", db=db)
             print(f"  [Scenario 8]: ESCALATE executed for human review case.")

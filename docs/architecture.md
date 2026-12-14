@@ -22,20 +22,18 @@ This ensures the system acts only when an action has positive net expected value
 
 ### Why Deterministic Policy Engine as an Impassable Barrier?
 Machine learning models and LLMs are probabilistic by nature; they cannot guarantee safety constraints 100% of the time. The Policy Engine is an **impassable deterministic barrier**. The ML model only *proposes* actions; it can never directly execute. Every proposed action must pass strict, non-bypassable guardrails:
-- Bank degradation detection (rolling failure rate spikes trigger `WAIT`)
-- Customer opt-out (zero contact enforcement)
-- Retry limits and intervals
-- Mandatory human escalation for high-value transactions (> ₹25,000)
-- Night quiet hours (21:00 to 08:00)
+- Bank degradation detection (rolling failure rate > 30% triggers `WAIT` -> `DEFERRED`)
+- Customer opt-out (zero contact enforcement -> `STOP`)
+- Retry limits (max 3 attempts) and 2-hour communication cooldown
+- Mandatory human escalation for high-value transactions (> ₹10,000 -> `ESCALATED`)
+- Night quiet hours (21:00 to 08:00 merchant-local time)
+- Already-captured payment guard (`STOP`) and 48-hour case expiry horizon (`STOP`)
 
 ### Why Bounded Executor?
-The executor is strictly restricted to a finite, typed enum (`RecoveryActionType`: `WAIT`, `SEND_NOTIFICATION`, `GENERATE_PAYMENT_LINK`, `RETRY`, `ESCALATE`, `STOP`). Any arbitrary command, refund invocation, or unexpected action payload is instantly rejected with an execution error and logged to the audit timeline.
+The executor is strictly restricted to a finite, typed enum (`RecoveryActionType`: `WAIT`, `SEND_NOTIFICATION`, `GENERATE_PAYMENT_LINK`, `RETRY`, `ESCALATE`, `STOP`) and verifies a persisted `PolicyDecision(ALLOWED)` immediately before execution. Any arbitrary command, unapproved action, or unexpected payload is rejected. In `razorpay_test` mode, missing credentials or API errors fail explicitly without silently falling back to simulation.
 
 ### Why Independent Verification?
-A critical failure of naive recovery systems is trusting `executor.result.success == True` as proof of money. The executor merely reports that an API call or task was dispatched. The **Independent Verification Service** checks independent, ground-truth evidence:
-- Real payment provider capture receipts (`payment.captured` webhook)
-- Provider state confirmation
-Only after verified capture does the system mark the case `RECOVERED`.
+A critical failure of naive recovery systems is trusting `executor.result.success == True` as proof of money. The executor merely reports that an action was dispatched. The **Independent Verification Service** validates an independent `payment.captured` `PaymentEvent` (either an HMAC-verified Razorpay webhook event or, in simulation mode, a separate simulated capture event processed through `PaymentEventService`) before marking the case `RECOVERED` and crediting `RecoveryLedger`.
 
 ### Why Append-Only Recovery Ledger?
 Financial numbers must never be overwritten, mutated, or fabricated. Once independent verification confirms recovery, an append-only entry is created in `RecoveryLedger` containing gross recovered amount, itemized execution costs, and exact net recovered amount ($Net = Gross - Cost$), complete with provider reference and timestamp.

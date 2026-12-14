@@ -1,3 +1,0 @@
-"""
-Failure diagnosis service
-"""

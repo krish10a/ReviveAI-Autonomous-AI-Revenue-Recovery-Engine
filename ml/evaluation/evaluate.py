@@ -41,16 +41,24 @@ def evaluate_model():
     model_path = os.path.join(MODELS_DIR, "model.pkl")
     pipeline_path = os.path.join(MODELS_DIR, "feature_pipeline.pkl")
     test_data_path = os.path.join(MODELS_DIR, "test_dataset.pkl")
+    train_data_path = os.path.join(MODELS_DIR, "train_dataset.pkl")
 
-    if not (os.path.exists(model_path) and os.path.exists(pipeline_path) and os.path.exists(test_data_path)):
+    if not (
+        os.path.exists(model_path)
+        and os.path.exists(pipeline_path)
+        and os.path.exists(test_data_path)
+        and os.path.exists(train_data_path)
+    ):
         print("Artifacts missing. Running training first...")
         from ml.training.train import train_recovery_model
         train_recovery_model()
 
     model = joblib.load(model_path)
     feature_pipeline = joblib.load(pipeline_path)
+    X_train, y_train = joblib.load(train_data_path)
     X_test, y_test = joblib.load(test_data_path)
 
+    X_train_trans = feature_pipeline.transform(X_train)
     X_test_trans = feature_pipeline.transform(X_test)
     y_pred_proba = model.predict_proba(X_test_trans)[:, 1]
     y_pred = (y_pred_proba >= 0.5).astype(int)
@@ -118,17 +126,17 @@ def evaluate_model():
     with open(json_path, "w") as f:
         json.dump(results, f, indent=2)
 
-    # 5. Baseline Comparisons (Section 10 Requirement)
-    print("Evaluating baseline comparisons on identical test split...")
+    # 5. Baseline Comparisons (Fit strictly on X_train, evaluate on X_test)
+    print("Evaluating baseline comparisons on identical held-out test split (fit on train split)...")
     # Baseline A: Dummy prior
     dummy = DummyClassifier(strategy="prior")
-    dummy.fit(X_test_trans, y_test)
+    dummy.fit(X_train_trans, y_train)
     y_dummy_prob = dummy.predict_proba(X_test_trans)[:, 1]
     y_dummy_pred = dummy.predict(X_test_trans)
 
     # Baseline B: Raw uncalibrated Logistic Regression
     uncal_lr = LogisticRegression(C=1.0, max_iter=1000, random_state=42)
-    uncal_lr.fit(X_test_trans, y_test)
+    uncal_lr.fit(X_train_trans, y_train)
     y_uncal_prob = uncal_lr.predict_proba(X_test_trans)[:, 1]
     y_uncal_pred = uncal_lr.predict(X_test_trans)
 

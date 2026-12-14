@@ -9,57 +9,57 @@
   ],
   "sample_size_per_group_per_run": 100,
   "recovery_lift_percent": {
-    "mean": 52.0,
-    "std_dev": 4.94,
-    "min": 45.0,
-    "max": 56.0
+    "mean": 23.0,
+    "std_dev": 5.55,
+    "min": 16.0,
+    "max": 30.0
   },
   "incremental_revenue": {
-    "mean": 142390.44,
-    "std_dev": 14619.32,
-    "min": 121130.56,
-    "max": 165812.11
+    "mean": 59382.77,
+    "std_dev": 20719.29,
+    "min": 22302.8,
+    "max": 86523.86
   },
   "runs": [
     {
       "seed": 1,
-      "control_recovery_rate": 14.0,
-      "ai_recovery_rate": 70.0,
-      "recovery_lift_percent": 56.0,
-      "incremental_revenue_recovered": 165812.11,
-      "net_incremental_revenue": 165736.11
+      "control_recovery_rate": 26.0,
+      "ai_recovery_rate": 56.0,
+      "recovery_lift_percent": 30.0,
+      "incremental_revenue_recovered": 86523.86,
+      "net_incremental_revenue": 86450.26
     },
     {
       "seed": 2,
-      "control_recovery_rate": 11.0,
-      "ai_recovery_rate": 67.0,
-      "recovery_lift_percent": 56.0,
-      "incremental_revenue_recovered": 143199.48,
-      "net_incremental_revenue": 143120.98
+      "control_recovery_rate": 23.0,
+      "ai_recovery_rate": 42.0,
+      "recovery_lift_percent": 19.0,
+      "incremental_revenue_recovered": 22302.8,
+      "net_incremental_revenue": 22189.7
     },
     {
       "seed": 3,
-      "control_recovery_rate": 9.0,
-      "ai_recovery_rate": 65.0,
-      "recovery_lift_percent": 56.0,
-      "incremental_revenue_recovered": 146517.42,
-      "net_incremental_revenue": 146438.42
+      "control_recovery_rate": 27.0,
+      "ai_recovery_rate": 43.0,
+      "recovery_lift_percent": 16.0,
+      "incremental_revenue_recovered": 63629.38,
+      "net_incremental_revenue": 63539.38
     },
     {
       "seed": 4,
-      "control_recovery_rate": 14.0,
-      "ai_recovery_rate": 59.0,
-      "recovery_lift_percent": 45.0,
-      "incremental_revenue_recovered": 135292.65,
-      "net_incremental_revenue": 135219.65
+      "control_recovery_rate": 28.0,
+      "ai_recovery_rate": 49.0,
+      "recovery_lift_percent": 21.0,
+      "incremental_revenue_recovered": 61660.39,
+      "net_incremental_revenue": 61593.59
     },
     {
       "seed": 5,
-      "control_recovery_rate": 14.0,
-      "ai_recovery_rate": 61.0,
-      "recovery_lift_percent": 47.0,
-      "incremental_revenue_recovered": 121130.56,
-      "net_incremental_revenue": 121046.06
+      "control_recovery_rate": 20.0,
+      "ai_recovery_rate": 49.0,
+      "recovery_lift_percent": 29.0,
+      "incremental_revenue_recovered": 62797.42,
+      "net_incremental_revenue": 62699.92
     }
   ]
 }

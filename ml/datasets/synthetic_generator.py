@@ -137,6 +137,7 @@ def generate_synthetic_recovery_dataset(
             recovered = int(rng.rand() < prob)
 
             records.append({
+                "payment_group_id": i,
                 "amount": amounts[i],
                 "payment_method": payment_methods[i],
                 "bank": banks[i],

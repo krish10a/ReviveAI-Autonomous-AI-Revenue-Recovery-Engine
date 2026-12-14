@@ -2,15 +2,15 @@
 Feature transformation pipeline for ReviveAI Recovery Engine.
 """
 
-from typing import List, Dict, Any
+from typing import Dict, Any
 import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import OneHotEncoder, StandardScaler, FunctionTransformer
 from sklearn.pipeline import Pipeline
 
 
-NUMERIC_FEATURES = [
+BASE_NUMERIC_FEATURES = [
     "amount",
     "hour",
     "day_of_week",
@@ -26,7 +26,16 @@ NUMERIC_FEATURES = [
     "historical_success_rate",
 ]
 
-CATEGORICAL_FEATURES = [
+INTERACTION_NUMERIC_FEATURES = [
+    "is_retry_action",
+    "bank_degraded_x_retry",
+    "high_amount_x_escalate",
+    "retry_count_x_retry",
+]
+
+NUMERIC_FEATURES = BASE_NUMERIC_FEATURES + INTERACTION_NUMERIC_FEATURES
+
+BASE_CATEGORICAL_FEATURES = [
     "payment_method",
     "bank",
     "failure_category",
@@ -34,9 +43,27 @@ CATEGORICAL_FEATURES = [
     "action",
 ]
 
+CATEGORICAL_FEATURES = BASE_CATEGORICAL_FEATURES + ["failure_action_pair"]
 
-def build_feature_pipeline() -> ColumnTransformer:
-    """Build a composable scikit-learn feature preprocessor."""
+
+def add_interaction_features(df: pd.DataFrame) -> pd.DataFrame:
+    """Compute action-conditioned interaction features identically for training and inference."""
+    out = df.copy()
+    action_series = out["action"].astype(str).str.lower()
+    fc_series = out["failure_category"].astype(str).str.lower()
+    is_retry = action_series.isin(["retry_now", "retry_later", "retry"]).astype(float)
+    is_escalate = (action_series == "escalate").astype(float)
+
+    out["is_retry_action"] = is_retry
+    out["bank_degraded_x_retry"] = (out["recent_bank_failure_rate"].astype(float) > 0.25).astype(float) * is_retry
+    out["high_amount_x_escalate"] = (out["amount"].astype(float) > 10000.0).astype(float) * is_escalate
+    out["retry_count_x_retry"] = out["retry_count"].astype(float) * is_retry
+    out["failure_action_pair"] = fc_series + "__" + action_series
+    return out
+
+
+def build_feature_pipeline() -> Pipeline:
+    """Build a composable scikit-learn feature preprocessor with deterministic interaction engineering."""
     transformer = ColumnTransformer(
         transformers=[
             ("num", StandardScaler(), NUMERIC_FEATURES),
@@ -44,7 +71,10 @@ def build_feature_pipeline() -> ColumnTransformer:
         ],
         remainder="drop",
     )
-    return transformer
+    return Pipeline([
+        ("interactions", FunctionTransformer(add_interaction_features, validate=False)),
+        ("encoder", transformer),
+    ])
 
 
 def extract_features_from_case(case_context: Dict[str, Any], action: str) -> pd.DataFrame:
@@ -67,7 +97,7 @@ def extract_features_from_case(case_context: Dict[str, Any], action: str) -> pd.
         "customer_tenure": float(customer_history.get("tenure_days", 180)),
         "previous_successful_payments": prev_success,
         "previous_failed_payments": prev_failed,
-        "previous_recoveries": float(customer_history.get("previous_recoveries", 1)),
+        "previous_recoveries": float(customer_history.get("previous_recoveries", 0)),
         "retry_count": int(case_context.get("retry_count", 0)),
         "time_since_failure": float(case_context.get("time_since_failure", 15.0)),
         "failure_streak": int(case_context.get("failure_streak", 1)),

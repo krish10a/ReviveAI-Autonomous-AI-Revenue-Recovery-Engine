@@ -27,11 +27,11 @@ class Merchant(Base):
     max_retries = Column(Integer, default=3)
     contact_start_hour = Column(Integer, default=8)  # 8 AM (08:00)
     contact_end_hour = Column(Integer, default=21)   # 9 PM (21:00)
-    max_automated_amount = Column(Numeric(10, 2), default=5000.00)  # Maximum amount for automated recovery
+    max_automated_amount = Column(Numeric(10, 2), default=10000.00)  # Maximum amount for automated recovery
     human_escalation_threshold = Column(Numeric(10, 2), default=10000.00)  # Amount requiring human escalation
-    message_cooldown_hours = Column(Integer, default=1)  # Hours between customer contacts
-    case_expiry_hours = Column(Integer, default=24)  # Hours after which a case expires
-    timezone = Column(String(50), default="UTC")
+    message_cooldown_hours = Column(Integer, default=2)  # Hours between customer contacts
+    case_expiry_hours = Column(Integer, default=48)  # Hours after which a case expires
+    timezone = Column(String(50), default="Asia/Kolkata")
 
     # Status
     is_active = Column(Boolean, default=True)

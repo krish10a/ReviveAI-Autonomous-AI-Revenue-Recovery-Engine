@@ -19,7 +19,9 @@ class Communication(Base):
     channel = Column(Enum(CommunicationChannel), nullable=False)
     message_body = Column(Text, nullable=False)
     sent_at = Column(DateTime(timezone=True), nullable=True)
-    delivered = Column(Boolean, nullable=True)
+    delivered = Column(Boolean, default=False, nullable=True)
+    delivery_status = Column(String(50), nullable=True)
+    execution_mode = Column(String(30), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     # Relationships

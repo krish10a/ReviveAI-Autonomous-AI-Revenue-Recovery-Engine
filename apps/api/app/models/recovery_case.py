@@ -6,6 +6,8 @@ from ..database import Base
 
 class RecoveryCaseStatus(str, enum.Enum):
     OPEN = "open"
+    DEFERRED = "deferred"
+    ESCALATED = "escalated"
     RECOVERED = "recovered"
     STOPPED = "stopped"
     EXPIRED = "expired"

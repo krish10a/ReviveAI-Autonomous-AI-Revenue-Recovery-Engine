@@ -149,26 +149,33 @@ def test_invariant_4_duplicate_recovery_no_duplicate_ledger():
 
 def test_invariant_5_selected_action_equals_executed_action():
     """Invariant 5: Selected action MUST match executed action (no silent substitution)."""
+    from datetime import datetime, timezone
     db = SessionLocal()
     try:
+        policy_service = get_policy_engine_service()
         executor = get_executor_service()
-        case = db.query(RecoveryCase).filter(RecoveryCase.status == RecoveryCaseStatus.OPEN).first()
+        case = db.query(RecoveryCase).filter(RecoveryCase.scenario_key == "SCENARIO_1_RECOVERABLE").first()
         if not case:
             case = db.query(RecoveryCase).first()
 
+        day_dt = datetime(2026, 9, 7, 6, 0, 0, tzinfo=timezone.utc)
         for test_action_type in [RecoveryActionType.GENERATE_PAYMENT_LINK, RecoveryActionType.WAIT, RecoveryActionType.RETRY]:
             act = RecoveryAction(
                 case_id=case.id,
                 action_type=test_action_type,
                 reason="Invariant 5 test",
-                status=RecoveryActionStatus.APPROVED,
+                status=RecoveryActionStatus.PROPOSED,
             )
             db.add(act)
             db.commit()
             db.refresh(act)
 
-            res = executor.execute_action(case.id, act, execution_mode="simulation")
-            # Invariant: executed action type must match the approved action type
+            pol_res = policy_service.evaluate_action(case.id, act, case.merchant, eval_time=day_dt, db=db)
+            db.commit()
+            assert pol_res["allowed"] is True
+
+            res = executor.execute_action(case.id, act, execution_mode="simulation", db=db)
+            db.commit()
             assert res["action_type"] == test_action_type.value
             assert act.action_type == test_action_type
     finally:

@@ -122,10 +122,10 @@ Values derived deterministically from the canonical 8-scenario benchmark walkthr
 * **Actionable Value Recovery**: 100.0% (Verified recovery / Policy-actionable value)
 * **Overall Recovery Rate**: 4.88% (Verified recovery / Total failed payment value)
 * **Remaining Unrecovered Value**: ₹74,099.00 (Open value after protective policy stops)
-* **Policy Intervention Events**: 7 safety interventions (preventing customer harassment, bank retry storms, and high-value auto-charging)
+* **Policy Intervention Events**: 6 safety interventions (preventing customer harassment, bank retry storms, and high-value auto-charging)
 * **Recovery Action Cost**: ₹2.50 total (₹0.66 per ₹1,000 recovered)
 * **Net Revenue Recovered**: ₹3,795.50
-* **Operational Summary**: WAIT = 1, ESCALATE = 2 (reconciles with Action Mix)
+* **Operational Summary**: WAIT = 1 (`DEFERRED`), ESCALATE = 2 (`ESCALATED`) (reconciles with Action Mix)
 
 ### Source-of-Truth Invariants
 ReviveAI strictly enforces financial accounting and monotonic invariants across the database:
@@ -140,14 +140,22 @@ ReviveAI strictly enforces financial accounting and monotonic invariants across 
 
 ## Controlled Simulation Impact
 
-To isolate treatment efficacy, ReviveAI includes a **deterministic controlled simulation** running across an identical synthetic population of failed payments (50 Control vs 50 ReviveAI, fixed seed = 42):
+To isolate treatment efficacy, ReviveAI includes a **deterministic paired synthetic simulation** running the exact same synthetic cohort of failed payments under both strategies (50 cases evaluated under Control vs ReviveAI, fixed seed = 42). These figures measure behavior in synthetic simulation—they are **not** claims of real-world causal lift:
 
-| Metric | Control Group (Static Retry) | ReviveAI (Closed-Loop Pipeline) | Difference / Business Lift |
+| Metric | Control Group (Static Retry) | ReviveAI (Closed-Loop Pipeline) | Difference / Simulated Lift |
 |---|:---:|:---:|:---:|
-| **Sample Size** | 50 cases | 50 cases | Identical cohort |
-| **Eligible Revenue** | ₹128,049.00 | ₹149,022.13 | Replay evaluation |
+| **Sample Size** | 50 cases | 50 cases | Identical paired cohort |
 | **Recovery Rate** | **20.0%** | **62.0%** | **+42.0 percentage points** |
-| **Relative Improvement** | Baseline | **+210.0% relative lift** | **2.10× recovery rate** |
+| **Recovered Revenue** | ₹16,230.25 | ₹73,796.77 | **+₹57,566.52 gross** |
+| **Net Incremental Value** | — | — | **+₹57,542.32 after costs** |
+
+Across 5 independent random seeds (`seeds 1..5`, 100 cases/seed): **+23.0 pp ± 5.55 pp** mean improvement, **₹59,382.77** mean incremental recovered revenue.
+
+### Key Operational & Safety Distinctions
+- **Trained ML vs Heuristic Fallback**: Inference uses calibrated Logistic Regression (`ml/models/model.pkl`) when loaded and schema-verified, and explicitly labels `fallback_heuristic` otherwise.
+- **Simulation vs Razorpay Test Mode**: Default execution mode is `simulation` (generating labeled simulated links and simulated `payment.captured` events). `razorpay_test` requires valid test credentials and fails explicitly on missing keys or API errors without silently falling back to simulation.
+- **Executed vs Independently Verified**: `EXECUTED` means an action was dispatched; revenue is credited to `RecoveryLedger` only after `IndependentVerificationService` validates a `payment.captured` `PaymentEvent`.
+- **Operational Analytics vs Synthetic Experiments**: `/analytics/overview` queries live database tables; `/analytics/experiment` runs isolated synthetic simulations.
 | **Recovered Revenue** | ₹25,609.80 | ₹92,393.72 | **+₹66,783.92 gross lift** |
 | **Action Execution Cost** | ₹25.00 | ₹34.00 | Efficient targeting |
 | **Cost per ₹1,000 Recovered** | ₹0.98 | ₹0.37 | **62% lower recovery cost** |

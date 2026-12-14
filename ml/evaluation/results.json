@@ -1,73 +1,75 @@
 {
-  "evaluation_timestamp": "2026-09-06T14:59:43",
+  "evaluation_timestamp": "2026-12-14T19:37:19",
   "model_version": "2.1.0",
   "dataset_version": "synthetic_v2",
   "feature_version": "v2.0",
-  "test_sample_size": 600,
+  "test_sample_size": 6000,
   "metrics": {
-    "roc_auc": 0.6415,
-    "pr_auc": 0.6586,
-    "brier_score": 0.2237,
-    "precision": 0.6452,
-    "recall": 0.8235,
-    "f1": 0.7235
+    "roc_auc": 0.7275,
+    "pr_auc": 0.7521,
+    "brier_score": 0.2007,
+    "precision": 0.6429,
+    "recall": 0.9091,
+    "f1": 0.7532
   },
   "confusion_matrix": {
-    "tn": 106,
-    "fp": 154,
-    "fn": 60,
-    "tp": 280
+    "tn": 1034,
+    "fp": 1666,
+    "fn": 300,
+    "tp": 3000
   },
   "calibration": {
     "bin_predicted": [
-      0.1801,
-      0.3016,
-      0.524,
-      0.6682
+      0.0743,
+      0.3128,
+      0.5464,
+      0.6598,
+      0.8625
     ],
     "bin_actual": [
-      0.0,
-      0.243,
-      0.6043,
-      0.6612
+      0.0713,
+      0.3386,
+      0.5412,
+      0.6429,
+      0.855
     ]
   },
   "per_action_performance": {
     "escalate": {
-      "test_count": 100,
-      "actual_recovery_rate": 0.7,
-      "predicted_mean_prob": 0.6062787248145822,
-      "brier_score": 0.21944141387130195
+      "test_count": 1000,
+      "actual_recovery_rate": 0.591,
+      "predicted_mean_prob": 0.6145934455660724,
+      "brier_score": 0.23658007850112545
     },
     "notification": {
-      "test_count": 100,
-      "actual_recovery_rate": 0.57,
-      "predicted_mean_prob": 0.6160476313654062,
-      "brier_score": 0.25470901697652576
+      "test_count": 1000,
+      "actual_recovery_rate": 0.6,
+      "predicted_mean_prob": 0.5856575465471635,
+      "brier_score": 0.23917713430670112
     },
     "payment_link": {
-      "test_count": 100,
-      "actual_recovery_rate": 0.72,
-      "predicted_mean_prob": 0.684021968653497,
-      "brier_score": 0.2109441128648957
+      "test_count": 1000,
+      "actual_recovery_rate": 0.689,
+      "predicted_mean_prob": 0.7058081649159542,
+      "brier_score": 0.19273458991327222
     },
     "retry_later": {
-      "test_count": 100,
-      "actual_recovery_rate": 0.53,
-      "predicted_mean_prob": 0.4828001652151208,
-      "brier_score": 0.23495729243212427
+      "test_count": 1000,
+      "actual_recovery_rate": 0.5,
+      "predicted_mean_prob": 0.48877990020341794,
+      "brier_score": 0.1634589537854423
     },
     "retry_now": {
-      "test_count": 100,
-      "actual_recovery_rate": 0.25,
-      "predicted_mean_prob": 0.29388653703454093,
-      "brier_score": 0.18439283191392555
+      "test_count": 1000,
+      "actual_recovery_rate": 0.262,
+      "predicted_mean_prob": 0.2832474738552253,
+      "brier_score": 0.16479070462786574
     },
     "wait": {
-      "test_count": 100,
-      "actual_recovery_rate": 0.63,
-      "predicted_mean_prob": 0.6545303316245153,
-      "brier_score": 0.23786638523351855
+      "test_count": 1000,
+      "actual_recovery_rate": 0.658,
+      "predicted_mean_prob": 0.65962754845957,
+      "brier_score": 0.20765611744647344
     }
   }
 }

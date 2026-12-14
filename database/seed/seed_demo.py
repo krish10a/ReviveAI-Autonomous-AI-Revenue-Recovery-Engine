@@ -69,22 +69,19 @@ def reset_and_clean_db(db):
         "policy_decisions",
         "recovery_actions",
         "recovery_predictions",
-        "failure_diagnoses",
+        "failure_diagnosis",
         "recovery_cases",
         "payment_events",
         "payments",
         "customers",
         "merchants",
     ]
+    is_pg = db.bind is not None and "postgres" in db.bind.dialect.name.lower()
     for table in tables:
-        try:
+        if is_pg:
             db.execute(text(f"TRUNCATE TABLE {table} CASCADE;"))
-        except Exception:
-            db.rollback()
-            try:
-                db.execute(text(f"DELETE FROM {table};"))
-            except Exception:
-                db.rollback()
+        else:
+            db.execute(text(f"DELETE FROM {table};"))
     db.commit()
 
 
@@ -143,8 +140,8 @@ def seed_database():
         customers = get_demo_customers(db, merchant.id, count=10)
         db.flush()
 
-        # Seed healthy historical baseline payments for HDFC (so HDFC failure rate < 15%)
-        for h in range(5):
+        # Seed healthy historical baseline payments for HDFC (so HDFC failure rate < 25%)
+        for h in range(12):
             db.add(Payment(
                 merchant_id=merchant.id,
                 customer_id=customers[0].id,
@@ -284,6 +281,7 @@ def seed_database():
             payment = Payment(
                 merchant_id=merchant.id,
                 customer_id=customer.id,
+                razorpay_payment_id=f"pay_seed_{i+1}",
                 amount=sc["amount"],
                 currency="INR",
                 status=sc.get("status", PaymentStatus.FAILED),
@@ -327,8 +325,6 @@ def seed_database():
 
             # Recovery Case
             case_status = RecoveryCaseStatus.RECOVERED if is_captured else RecoveryCaseStatus.OPEN
-            if sc["key"] in ["SCENARIO_6_RETRY_LIMIT", "SCENARIO_8_HUMAN_ESCALATION"]:
-                case_status = RecoveryCaseStatus.STOPPED
 
             recovery_case = RecoveryCase(
                 scenario_key=sc["key"],

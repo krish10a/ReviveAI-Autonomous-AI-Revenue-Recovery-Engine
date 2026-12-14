@@ -1,11 +1,15 @@
-from sqlalchemy import Column, Integer, String, Numeric, DateTime, ForeignKey, Text
+from sqlalchemy import Column, Integer, String, Numeric, DateTime, ForeignKey, Text, UniqueConstraint
 from sqlalchemy.orm import relationship
-from datetime import datetime
+from datetime import datetime, timezone
 from ..database import Base
 
 
 class RecoveryLedger(Base):
     __tablename__ = "recovery_ledger"
+    __table_args__ = (
+        UniqueConstraint("case_id", name="uq_recovery_ledger_case_id"),
+        UniqueConstraint("payment_id", name="uq_recovery_ledger_payment_id"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     case_id = Column(Integer, ForeignKey("recovery_cases.id"), nullable=False, index=True)
@@ -15,7 +19,7 @@ class RecoveryLedger(Base):
     net_recovered = Column(Numeric(12, 2), nullable=False)
     recovery_action = Column(String(50), nullable=False)
     provider_reference = Column(String(100), nullable=True)
-    recovered_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    recovered_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
     details = Column(Text, nullable=True)
 
     # Relationships

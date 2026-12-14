@@ -55,12 +55,10 @@ cd apps/web && npm run dev
 
 ---
 
-### MOMENT 5: Business Impact & A/B Experimentation
-- **Methodology**: Identical synthetic population of failed payments partitioned into Control and AI cohorts.
+### MOMENT 5: Business Impact & Paired Synthetic Experimentation
+- **Methodology**: Identical synthetic population of failed payments evaluated under both Control and ReviveAI strategies.
 - **Control Strategy**: Naive static gateway retry (repeats the payment without intelligence).
-  - Recovery Rate: ~14.0%
-- **ReviveAI Strategy**: Closed-loop pipeline with action-conditioned ML & policy guardrails.
-  - Recovery Rate: ~65.0% - 70.0%
-- **Incremental Business Impact**:
-  - **Recovery Improvement**: **+52 percentage points absolute improvement** (multi-seed average across 5 independent runs)
-  - **Incremental Net Recovered**: **+₹140,000+**
+- **ReviveAI Strategy**: Closed-loop pipeline with action-conditioned ML, EV selection & 8 policy guardrails.
+- **Simulated Impact**:
+  - **Seed 42 (50 cases)**: Control `20.0%` vs ReviveAI `62.0%` (**+42.0 pp**, **₹57,542.32** net incremental value)
+  - **Multi-Seed Mean (5 runs × 100 cases)**: **+23.0 percentage points** (`±5.55 pp`), **₹59,382.77** mean incremental recovered (synthetic simulation only)
